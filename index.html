@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+</head>
+<body>
+<title>Visites labos LabScan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Suivi des laboratoires visités pour LabScan : fiche par laboratoire avec contact, matériel du microscope, méthode de référence, accord écrit, liste des données à collecter et notes datées. Pipeline des statuts en haut, recherche et filtres, export CSV et JSON. A lab visit tracker, a small CRM for field visits to medical laboratories.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#ffffff;--ink:#0b0b10;--mute:#5b6070;--line:#e3e6ea;--mist:#eafaf2;--green:#00a862;--deep:#007a47;--soft:#f6f7f8;--warn:#b45309;--bad:#c2312b}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg);color:var(--ink)}
+body{margin:0;font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;margin:0}
+.pad{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header.band{background:var(--green);color:#fff;padding-block:22px 18px;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 22px)}
+header h1{font-size:clamp(26px,4vw,38px);font-weight:600}
+header p{margin:6px 0 14px;color:#e6fff3;font-size:15px}
+.pipe{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.pipe button{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.28);border-radius:10px;padding:8px 8px 7px;text-align:start;min-height:56px;cursor:pointer;font:inherit}
+.pipe button[aria-pressed=true]{background:#fff;color:var(--deep);border-color:#fff}
+.pipe b{display:block;font:600 22px/1 "Space Grotesk",sans-serif}
+.pipe span{font-size:12.5px;display:block;margin-top:3px;line-height:1.2}
+@media(max-width:640px){.pipe{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-block:14px;border-bottom:1px solid var(--line)}
+.bar input[type=search]{flex:1 1 220px}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:9px;padding:9px 11px;min-height:44px;width:100%}
+textarea{min-height:76px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid #9fe3c3;outline-offset:1px;border-color:var(--green)}
+.btn{font:inherit;font-size:15px;font-weight:500;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;padding:9px 14px;min-height:44px;cursor:pointer;white-space:nowrap}
+.btn.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.dang{color:var(--bad);border-color:#f0c9c6}
+.btn.dang.arm{background:var(--bad);color:#fff;border-color:var(--bad)}
+.note{font-size:13.5px;color:var(--mute)}
+.banner{background:#fff7ed;color:var(--warn);border:1px solid #fde1c2;border-radius:10px;padding:10px 12px;font-size:14px;margin-top:12px}
+main{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:22px;padding-block:16px 48px;align-items:start}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}main.open #list{display:none}main:not(.open) #ed{display:none}}
+#list{display:grid;gap:8px}
+.card{display:block;width:100%;text-align:start;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;font:inherit;color:inherit}
+.card[aria-current=true]{border-color:var(--green);box-shadow:0 0 0 2px var(--mist) inset}
+.card h3{font-size:17px;font-weight:600}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:13.5px;color:var(--mute)}
+.chip{display:inline-block;font-size:12.5px;font-weight:600;border-radius:999px;padding:2px 9px;background:var(--soft);color:var(--ink)}
+.chip.s-todo{background:#eef0f3}.chip.s-visited{background:#e7f0ff;color:#1d4ed8}.chip.s-interested{background:#fff4d6;color:#8a5a00}
+.chip.s-pilot{background:var(--mist);color:var(--deep)}.chip.s-data{background:var(--green);color:#fff}.chip.s-no{background:#fdeceb;color:var(--bad)}
+.prog{display:flex;gap:3px}.prog i{width:14px;height:6px;border-radius:3px;background:var(--line)}.prog i.asked{background:#f5c46b}.prog i.got{background:#7fd3ad}.prog i.ok{background:var(--green)}
+.empty{border:1px dashed var(--line);border-radius:12px;padding:28px 18px;text-align:center;color:var(--mute)}
+#ed{background:#fff;border:1px solid var(--line);border-radius:14px;padding:clamp(14px,2.4vw,24px)}
+#ed h2{font-size:clamp(22px,3vw,28px);font-weight:600}
+.edtop{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.saved{font-size:13px;color:var(--mute)}
+fieldset{border:0;border-top:1px solid var(--line);margin:18px 0 0;padding:14px 0 0}
+legend{font:600 15px "Space Grotesk",sans-serif;padding-inline-end:8px;color:var(--deep)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+.grid .full{grid-column:1/-1}
+@media(max-width:560px){.grid{grid-template-columns:minmax(0,1fr)}}
+label{display:block;font-size:13.5px;font-weight:500;color:var(--mute);margin-bottom:4px}
+.dl{display:grid;gap:8px}
+.ditem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+@media(max-width:560px){.ditem{grid-template-columns:minmax(0,1fr)}}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{font:inherit;font-size:13.5px;border:0;background:#fff;padding:8px 10px;min-height:40px;cursor:pointer;color:var(--mute)}
+.seg button+button{border-inline-start:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.seg button[data-v=asked][aria-pressed=true]{background:#d97706}.seg button[data-v=got][aria-pressed=true]{background:#2f9e6e}.seg button[data-v=ok][aria-pressed=true]{background:var(--green)}
+.notes{display:grid;gap:8px;margin-top:10px}
+.nt{background:var(--soft);border-radius:10px;padding:9px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.nt time{font-size:12.5px;color:var(--mute);display:block}
+.nt p{margin:2px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.nt button{border:0;background:none;color:var(--mute);cursor:pointer;font-size:13px;min-height:32px}
+.back{display:none}@media(max-width:860px){.back{display:inline-block}}
+footer{padding-block:0 32px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<header class="band pad">
+ <h1>Visites des laboratoires</h1>
+ <p>Chaque labo visité pour LabScan : matériel, méthode de référence, accord écrit et données à collecter.</p>
+ <div class="pipe" id="pipe" role="group" aria-label="Filtrer par statut"></div>
+</header>
+
+<div class="pad">
+ <div class="bar">
+  <input type="search" id="q" placeholder="Rechercher un labo, une ville, un contact…" aria-label="Rechercher">
+  <button class="btn pri" id="add">+ Nouveau labo</button>
+  <button class="btn" id="csv">Exporter CSV</button>
+  <button class="btn" id="json">Sauvegarde JSON</button>
+  <label class="btn" for="imp" style="margin:0;color:var(--ink);font-size:15px">Importer JSON</label><input type="file" id="imp" accept="application/json,.json" hidden>
+ </div>
+ <div id="mode" class="banner" hidden></div>
+</div>
+
+<main class="pad" id="main">
+ <section id="list" aria-label="Laboratoires"><div class="empty">Connexion aux données…</div></section>
+ <section id="ed" aria-live="polite"><div class="empty">Choisissez un laboratoire, ou ajoutez-en un avec « Nouveau labo ».</div></section>
+</main>
+
+<footer class="pad"><p class="note">Aucune donnée patient ici : seulement les laboratoires, leur matériel et l’avancement. Les données des patients restent sur clé USB ou dans l’archive chiffrée.</p></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STATUS=[['todo','À visiter'],['visited','Visité'],['interested','Intéressé'],['pilot','Pilote en cours'],['data','Données reçues'],['no','Pas intéressé']];
+const SNAME=Object.fromEntries(STATUS);
+const DATA=[['casaExport','Export CASA (video*.avi + .xml)'],['reportXml','Report.xml par patient'],['manual','Comptage manuel, 2 techniciens'],['labscan','Vidéos LabScan + comptage du technicien'],['micro','Images de la lame micrométrique'],['vit','Images de vitalité + lecture vivant/mort']];
+const DST=[['','Rien'],['asked','Demandé'],['got','Reçu'],['ok','Vérifié']];
+const SECTIONS=[
+ ['Contact',[['name','Nom du laboratoire','text','full'],['city','Ville / wilaya','text'],['address','Adresse','text'],['contact','Responsable','text'],['phone','Téléphone','tel'],['email','E-mail','email']]],
+ ['Visite',[['status','Statut','select:status'],['visitDate','Date de visite','date'],['nextStep','Prochaine étape','text','full'],['nextDate','Pour le','date']]],
+ ['Activité',[['semenWeek','Spermogrammes par semaine','number'],['otherTests','Autres analyses au microscope (FNS, ECBU, Gram…)','text']]],
+ ['Matériel',[['microscope','Microscope (marque, modèle)','text'],['objectives','Objectifs (×10, ×20, ×40…)','text'],['camera','Caméra (modèle, résolution)','text'],['pc','PC (Windows / Linux, version)','text'],['casaModel','Appareil CASA (modèle, s’il y en a un)','text'],['micrometer','Lame micrométrique','select:micrometer']]],
+ ['Référence et accord',[['reference','Méthode de référence','select:reference'],['labscan','LabScan','select:labscan'],['consent','Autorisation écrite (loi 18-07)','select:consent'],['consentDate','Signée le','date']]],
+];
+const OPTS={status:STATUS,micrometer:[['','—'],['yes','Oui'],['no','Non'],['buy','À acheter']],reference:[['','—'],['casa','Appareil CASA'],['manual','Comptage manuel'],['both','CASA + manuel'],['none','Aucune']],
+ labscan:[['','Pas installé'],['installed','Installé'],['test','En test'],['daily','Utilisé au quotidien']],consent:[['','Non demandée'],['asked','Demandée'],['signed','Signée'],['refused','Refusée']]};
+
+let labs=new Map(),sel=null,filter='',q='',store=null,dirty=new Map(),chain=new Map(),loaded=false;
+const today=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};
+const nowStamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${today()} ${p(d.getHours())}:${p(d.getMinutes())}`};
+const fmtDate=s=>{if(!s)return'';const [y,m,d]=s.split('-');return `${+d}/${+m}/${y}`};
+const progress=l=>DATA.map(([k])=>(l.data||{})[k]||'');
+
+/* ---------- storage: the artifact database when available, this browser otherwise ---------- */
+const LKEY='labscan-visites-v1';
+function localStore(){return{mode:'local',
+ load(){let a=[];try{a=JSON.parse(localStorage.getItem(LKEY)||'[]')}catch(_){}return a},
+ async put(l){const a=this.load().filter(x=>x.id!==l.id);a.push(l);try{localStorage.setItem(LKEY,JSON.stringify(a))}catch(e){throw{code:'local',message:'Stockage du navigateur indisponible'}}},
+ async del(id){try{localStorage.setItem(LKEY,JSON.stringify(this.load().filter(x=>x.id!==id)))}catch(_){}}}}
+function dbStore(db){const col=db.collection('labs');return{mode:'db',
+ put:l=>{const {id,...body}=l;return col.doc(id).set(body)},del:id=>col.doc(id).delete(),
+ watch(next,err){return col.onSnapshot(next,err)}}}
+
+function showMode(t){const m=$('#mode');m.hidden=!t;m.textContent=t||''}
+async function boot(){
+ let db=null;
+ if(window.claude&&window.claude.use){try{db=await window.claude.use('db')}catch(_){db=null}}
+ if(db){store=dbStore(db);let timer=setTimeout(()=>{if(!loaded){showMode('Les données ne répondent pas encore. Vérifiez la connexion ; la page se mettra à jour seule.')}},10000);
+  store.watch(snap=>{const m=new Map();for(const d of snap.docs)if(d.exists)m.set(d.id,{id:d.id,...d.data()});
+   for(const [id,l] of dirty)m.set(id,l);labs=m;if(!snap.metadata.fromCache){loaded=true;clearTimeout(timer);showMode('')}render(true)},
+   e=>{clearTimeout(timer);loaded=true;showMode(e&&e.code==='revoked'?'Accès aux données perdu. Rechargez la page plus tard.':'Les données ne sont pas accessibles pour le moment.');render(true)});
+ }else{store=localStore();loaded=true;for(const l of store.load())labs.set(l.id,l);
+  showMode('Mode local : les fiches sont gardées dans ce navigateur seulement. Faites une « Sauvegarde JSON » régulièrement, ou ouvrez la version en ligne pour les retrouver sur tous vos appareils.');render(true)}
+}
+
+/* ---------- saving: one write at a time per lab, a short pause after typing ---------- */
+const timers=new Map();
+function touch(l){l.updatedAt=nowStamp();labs.set(l.id,l);dirty.set(l.id,l);setSaved('Modifications…');clearTimeout(timers.get(l.id));timers.set(l.id,setTimeout(()=>flush(l.id),700));renderList()}
+function flush(id){const l=dirty.get(id);if(!l)return;const prev=chain.get(id)||Promise.resolve();
+ const p=prev.then(async()=>{const cur=dirty.get(id);if(!cur)return;const body=JSON.parse(JSON.stringify(cur));
+  try{await store.put(body);if(dirty.get(id)===cur)dirty.delete(id);setSaved('Enregistré '+nowStamp().slice(11))}
+  catch(e){setSaved(e&&e.code==='quota_exceeded'?'Espace plein : supprimez des fiches inutiles.':'Échec de l’enregistrement — vos modifications restent à l’écran.')}});
+ chain.set(id,p.catch(()=>{}))}
+function setSaved(t){const s=$('#saved');if(s)s.textContent=t}
+
+/* ---------- rendering ---------- */
+function visible(){const qq=q.trim().toLowerCase();return [...labs.values()].filter(l=>(!filter||(l.status||'todo')===filter)&&(!qq||[l.name,l.city,l.contact,l.microscope,l.camera].join(' ').toLowerCase().includes(qq)))
+ .sort((a,b)=>(a.nextDate||'9999').localeCompare(b.nextDate||'9999')||(a.name||'').localeCompare(b.name||''))}
+function renderPipe(){const c={};for(const l of labs.values()){const s=l.status||'todo';c[s]=(c[s]||0)+1}
+ $('#pipe').innerHTML=STATUS.map(([k,n])=>`<button data-s="${k}" aria-pressed="${filter===k}"><b>${c[k]||0}</b><span>${esc(n)}</span></button>`).join('')}
+function renderList(){renderPipe();const L=visible(),box=$('#list');
+ if(!loaded){box.innerHTML='<div class="empty">Connexion aux données…</div>';return}
+ if(!labs.size){box.innerHTML='<div class="empty"><b>Aucun laboratoire pour l’instant.</b><br>Ajoutez le premier avec « Nouveau labo » avant ou pendant votre visite.</div>';return}
+ if(!L.length){box.innerHTML='<div class="empty">Aucun labo ne correspond.</div>';return}
+ box.innerHTML=L.map(l=>{const s=l.status||'todo',pg=progress(l),late=l.nextDate&&l.nextDate<today();
+  return `<button class="card" data-id="${esc(l.id)}" aria-current="${l.id===sel}"><h3>${esc(l.name||'Sans nom')}</h3>
+  <div class="row"><span class="chip s-${s}">${esc(SNAME[s]||s)}</span>${l.city?`<span>${esc(l.city)}</span>`:''}<span class="prog" title="Données">${pg.map(v=>`<i class="${v}"></i>`).join('')}</span></div>
+  ${l.nextStep||l.nextDate?`<div class="row" style="${late?'color:var(--bad)':''}">${l.nextDate?esc(fmtDate(l.nextDate))+' · ':''}${esc(l.nextStep||'')}</div>`:''}</button>`}).join('')}
+function field(l,[k,lab,type,cls]){const v=l[k]??'',id='f_'+k;
+ if(type.startsWith('select:'))return `<div class="${cls||''}"><label for="${id}">${esc(lab)}</label><select id="${id}" data-k="${k}">${OPTS[type.slice(7)].map(([o,n])=>`<option value="${o}" ${String(v)===o?'selected':''}>${esc(n)}</option>`).join('')}</select></div>`;
+ return `<div class="${cls||''}"><label for="${id}">${esc(lab)}</label><input id="${id}" data-k="${k}" type="${type}" value="${esc(v)}" ${type==='number'?'min="0" inputmode="numeric"':''}></div>`}
+function renderEd(){const ed=$('#ed'),l=sel&&labs.get(sel);$('#main').classList.toggle('open',!!l);
+ if(!l){ed.innerHTML='<div class="empty">Choisissez un laboratoire, ou ajoutez-en un avec « Nouveau labo ».</div>';return}
+ const notes=[...(l.notes||[])].sort((a,b)=>b.at.localeCompare(a.at));
+ ed.innerHTML=`<div class="edtop"><div><button class="btn back" id="back">← Liste</button></div><span class="saved" id="saved">${l.updatedAt?'Modifié '+esc(l.updatedAt):''}</span></div>
+ <h2 id="edName" style="margin-top:8px">${esc(l.name||'Nouveau laboratoire')}</h2>
+ ${SECTIONS.map(([t,fs])=>`<fieldset><legend>${esc(t)}</legend><div class="grid">${fs.map(f=>field(l,f)).join('')}</div></fieldset>`).join('')}
+ <fieldset><legend>Données à collecter</legend><div class="dl">${DATA.map(([k,n])=>{const v=(l.data||{})[k]||'';return `<div class="ditem"><span>${esc(n)}</span><span class="seg" role="group" aria-label="${esc(n)}">${DST.map(([o,on])=>`<button data-d="${k}" data-v="${o}" aria-pressed="${v===o}">${esc(on)}</button>`).join('')}</span></div>`}).join('')}</div>
+  <div class="grid" style="margin-top:10px"><div>${field(l,['dataPatients','Patients reçus','number'])}</div><div>${field(l,['dataWhere','Où sont les données (clé, archive…)','text'])}</div></div></fieldset>
+ <fieldset><legend>Notes</legend><label for="nTxt">Nouvelle note (ce qui a été dit, promis, à vérifier)</label><textarea id="nTxt"></textarea>
+  <div style="margin-top:8px"><button class="btn pri" id="nAdd">Ajouter la note</button></div>
+  <div class="notes">${notes.map(n=>`<div class="nt"><div><time>${esc(n.at)}</time><p>${esc(n.text)}</p></div><button data-del="${esc(n.at)}" aria-label="Supprimer la note">Supprimer</button></div>`).join('')||'<p class="note">Pas encore de note.</p>'}</div></fieldset>
+ <fieldset><legend>Supprimer</legend><button class="btn dang" id="delLab">Supprimer ce laboratoire</button></fieldset>`}
+function render(fromStore){renderList();const ed=$('#ed');
+ // never redraw a form the viewer is typing in
+ if(fromStore&&ed.contains(document.activeElement)&&sel&&labs.has(sel))return;
+ if(fromStore&&sel&&!labs.has(sel))sel=null;renderEd()}
+
+/* ---------- events ---------- */
+$('#pipe').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filter=filter===b.dataset.s?'':b.dataset.s;renderList()});
+$('#q').addEventListener('input',e=>{q=e.target.value;renderList()});
+$('#list').addEventListener('click',e=>{const c=e.target.closest('.card');if(!c)return;sel=c.dataset.id;renderList();renderEd();$('#ed').scrollIntoView({block:'start',behavior:'smooth'})});
+$('#add').addEventListener('click',()=>{if(!loaded)return;const id='lab-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+ const l={id,name:'',status:'todo',visitDate:today(),data:{},notes:[],createdAt:nowStamp()};sel=id;touch(l);renderEd();const n=$('#f_name');if(n)n.focus()});
+const ed=$('#ed');
+ed.addEventListener('input',e=>{const k=e.target.dataset.k;if(!k||!sel)return;const l={...labs.get(sel)};l[k]=e.target.type==='number'?(e.target.value===''?'':+e.target.value):e.target.value;
+ if(k==='name')$('#edName').textContent=l.name||'Nouveau laboratoire';touch(l)});
+ed.addEventListener('click',e=>{const t=e.target;if(!sel)return;const l0=labs.get(sel);if(!l0)return;
+ if(t.id==='back'){sel=null;renderList();renderEd();return}
+ if(t.dataset.d!==undefined){const l={...l0,data:{...(l0.data||{}),[t.dataset.d]:t.dataset.v}};touch(l);t.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===t));return}
+ if(t.id==='nAdd'){const txt=$('#nTxt').value.trim();if(!txt)return;const l={...l0,notes:[...(l0.notes||[]),{at:nowStamp(),text:txt}]};touch(l);renderEd();return}
+ if(t.dataset.del){const l={...l0,notes:(l0.notes||[]).filter(n=>n.at!==t.dataset.del)};touch(l);renderEd();return}
+ if(t.id==='delLab'){if(!t.classList.contains('arm')){t.classList.add('arm');t.textContent='Confirmer la suppression';setTimeout(()=>{t.classList.remove('arm');t.textContent='Supprimer ce laboratoire'},4000);return}
+  const id=sel;sel=null;labs.delete(id);dirty.delete(id);clearTimeout(timers.get(id));(chain.get(id)||Promise.resolve()).then(()=>store.del(id)).catch(()=>showMode('La suppression a échoué ; rechargez la page.'));renderList();renderEd()}});
+// selects fire 'change' only on some phones
+ed.addEventListener('change',e=>{const k=e.target.dataset.k;if(!k||e.target.tagName!=='SELECT'||!sel)return;const l={...labs.get(sel),[k]:e.target.value};if(l[k]===labs.get(sel)[k])return;touch(l)});
+
+/* ---------- export / import ---------- */
+async function give(filename,text,type){let dl=null;if(window.claude&&window.claude.use){try{dl=await window.claude.use('downloads')}catch(_){}}
+ if(dl){try{await dl.save({filename,data:text});return}catch(_){showMode('Téléchargement refusé ou indisponible ici.');return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+$('#csv').addEventListener('click',()=>{const cols=[['name','Laboratoire'],['city','Ville'],['status','Statut'],['contact','Responsable'],['phone','Téléphone'],['email','E-mail'],['visitDate','Visite'],['nextStep','Prochaine étape'],['nextDate','Pour le'],['semenWeek','Spermos/sem'],['microscope','Microscope'],['objectives','Objectifs'],['camera','Caméra'],['pc','PC'],['casaModel','CASA'],['micrometer','Lame micrométrique'],['reference','Référence'],['labscan','LabScan'],['consent','Autorisation'],['dataPatients','Patients reçus']];
+ const qq=v=>{const t=String(v??'');return /[",;\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
+ const lines=[cols.map(c=>c[1]).concat(DATA.map(d=>d[1]),['Notes']).map(qq).join(';')];
+ for(const l of [...labs.values()].sort((a,b)=>(a.name||'').localeCompare(b.name||'')))lines.push(cols.map(([k])=>k==='status'?SNAME[l[k]||'todo']:l[k]).concat(DATA.map(([k])=>(Object.fromEntries(DST))[(l.data||{})[k]||'']),[(l.notes||[]).map(n=>n.at+' '+n.text).join(' | ')]).map(qq).join(';'));
+ give(`visites-labos-${today()}.csv`,'\ufeff'+lines.join('\n'),'text/csv')});
+$('#json').addEventListener('click',()=>give(`visites-labos-${today()}.json`,JSON.stringify([...labs.values()],null,1),'application/json'));
+$('#imp').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f||!loaded)return;let a;try{a=JSON.parse(await f.text())}catch(_){showMode('Fichier JSON illisible.');return}
+ if(!Array.isArray(a)){showMode('Ce fichier n’est pas une sauvegarde de cette page.');return}let n=0;
+ for(const x of a){if(!x||typeof x!=='object'||typeof x.id!=='string'||!/^[A-Za-z0-9_.~:@+-]{1,80}$/.test(x.id))continue;const cur=labs.get(x.id);if(cur&&(cur.updatedAt||'')>(x.updatedAt||''))continue;labs.set(x.id,x);dirty.set(x.id,x);flush(x.id);n++}
+ showMode(n?`${n} fiche(s) importée(s).`:'Rien de nouveau dans ce fichier.');render(false)});
+
+boot();
+}
+</script>
+
+</body>
+</html>
